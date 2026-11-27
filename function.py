@@ -5,6 +5,8 @@ Issu du notebook AdultProject (CRISP-DM) : préparation, entraînement,
 évaluation, sauvegarde et chargement du modèle.
 """
 
+import os
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -157,3 +159,31 @@ def load_model(path="model.joblib"):
     model = joblib.load(path)
     print(f"Modèle chargé : {path}")
     return model
+
+
+def run_pipeline(train_path, test_path=None, model_path="model.joblib",
+                 model_type="tree", retrain=True):
+    """
+    Pipeline complet et automatique :
+    préparation -> entraînement -> sauvegarde -> évaluation.
+
+    Si retrain=False et que le modèle existe déjà, il est rechargé
+    au lieu d'être réentraîné.
+    Retourne : (model, metrics)
+    """
+    print("=== 1/4 Préparation des données ===")
+    X_train, X_test, y_train, y_test, _ = prepare_data(train_path, test_path)
+    print(f"Données prêtes : train {X_train.shape}, test {X_test.shape}")
+
+    if retrain or not os.path.exists(model_path):
+        print(f"=== 2/4 Entraînement ({model_type}) ===")
+        model = train_model(X_train, y_train, model_type=model_type)
+        print("=== 3/4 Sauvegarde du modèle ===")
+        save_model(model, model_path)
+    else:
+        print("=== 2-3/4 Chargement du modèle existant ===")
+        model = load_model(model_path)
+
+    print("=== 4/4 Évaluation ===")
+    metrics = evaluate_model(model, X_test, y_test)
+    return model, metrics

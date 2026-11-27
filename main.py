@@ -1,57 +1,41 @@
 """
-main.py : exécution des étapes du pipeline via la ligne de commande.
+main.py : lance tout le pipeline MLOps automatiquement.
 
 Exemples :
-  python main.py --step all --train-data adult.data --test-data adult.test
-  python main.py --step train --train-data adult.data --test-data adult.test
-  python main.py --step evaluate --train-data adult.data --test-data adult.test
+  python main.py
+  python main.py --model-type knn
+  python main.py --no-retrain
 """
 
 import argparse
 
-from function import (
-    evaluate_model,
-    load_model,
-    prepare_data,
-    save_model,
-    train_model,
-)
+from function import run_pipeline
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Pipeline ML - projet Adult")
-    parser.add_argument("--step", choices=["prepare", "train", "evaluate", "all"],
-                        default="all", help="Étape à exécuter")
     parser.add_argument("--train-data", default="adult.data",
-                        help="Chemin de adult.data (ou d'un CSV unique)")
-    parser.add_argument("--test-data", default=None,
-                        help="Chemin de adult.test (facultatif)")
+                        help="Chemin de adult.data")
+    parser.add_argument("--test-data", default="adult.test",
+                        help="Chemin de adult.test")
     parser.add_argument("--model-path", default="model.joblib",
                         help="Fichier du modèle sauvegardé")
     parser.add_argument("--model-type", choices=["tree", "knn"], default="tree",
                         help="Algorithme à entraîner")
+    parser.add_argument("--no-retrain", action="store_true",
+                        help="Recharger le modèle existant au lieu de réentraîner")
     return parser.parse_args()
 
 
 def main():
     args = parse_args()
-
-    X_train, X_test, y_train, y_test, _ = prepare_data(
-        args.train_data, args.test_data
+    run_pipeline(
+        train_path=args.train_data,
+        test_path=args.test_data,
+        model_path=args.model_path,
+        model_type=args.model_type,
+        retrain=not args.no_retrain,
     )
-    print(f"Données prêtes : train {X_train.shape}, test {X_test.shape}")
-    if args.step == "prepare":
-        return
-
-    if args.step in ("train", "all"):
-        model = train_model(X_train, y_train, model_type=args.model_type)
-        save_model(model, args.model_path)
-        if args.step == "train":
-            return
-    else:
-        model = load_model(args.model_path)
-
-    evaluate_model(model, X_test, y_test)
 
 
 if __name__ == "__main__":
