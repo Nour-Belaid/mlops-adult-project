@@ -14,6 +14,7 @@ import main as app
 
 # Les étapes qualité/sécurité ne ciblent que nos fichiers (pas le venv !)
 CODE_FILES = ["function.py", "main.py", "pipeline.py"]
+REPO_URL = "https://github.com/Nour-Belaid/mlops-adult-project.git"
 
 
 def _run(cmd):
@@ -21,6 +22,15 @@ def _run(cmd):
 
 
 # ----------------------------- TASKS -----------------------------
+@task(name="git-pull")
+def task_git_pull():
+    if Path(".git").exists():
+        _run(["git", "pull", "origin", "main"])
+    else:
+        _run(["git", "clone", REPO_URL])
+    get_run_logger().info("Project fetched from Git.")
+
+
 @task(name="install-dependencies")
 def task_install():
     _run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
@@ -86,7 +96,7 @@ def task_evaluate(model, X_test, y_test):
 @task(name="predict")
 def task_predict(model, X):
     preds = app.predict(model, X)
-    get_run_logger().info(f"Predictions (5 premières) : {list(preds[:5])}")
+    get_run_logger().info(f"Predictions (5 premières) : {preds[:5].tolist()}")
     return preds
 
 
@@ -99,6 +109,7 @@ def task_clean():
 # ----------------------------- FLOWS -----------------------------
 @flow(name="install", log_prints=True)
 def flow_install():
+    task_git_pull()
     task_install()
 
 
@@ -144,6 +155,7 @@ def flow_clean():
 
 @flow(name="all", log_prints=True)
 def flow_all(model_type: str = "tree"):
+    task_git_pull()
     # étapes code AVANT la préparation des données
     task_format()
     task_quality()
