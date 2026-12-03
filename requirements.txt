@@ -8,3 +8,7 @@ fastapi
 uvicorn
 joblib
 prefect==3.9.5
+black
+bandit
+flake8
+pytest

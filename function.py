@@ -24,25 +24,55 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
 COLUMNS = [
-    "age", "workclass", "fnlwgt", "education", "education_num",
-    "marital_status", "occupation", "relationship", "race", "sex",
-    "capital_gain", "capital_loss", "hours_per_week", "native_country",
+    "age",
+    "workclass",
+    "fnlwgt",
+    "education",
+    "education_num",
+    "marital_status",
+    "occupation",
+    "relationship",
+    "race",
+    "sex",
+    "capital_gain",
+    "capital_loss",
+    "hours_per_week",
+    "native_country",
     "income",
 ]
-CAT_COLS = ["workclass", "marital_status", "occupation", "relationship",
-            "race", "native_country"]
-QUANT_COLS = ["age", "fnlwgt", "education_num", "capital_gain",
-              "capital_loss", "hours_per_week"]
+CAT_COLS = [
+    "workclass",
+    "marital_status",
+    "occupation",
+    "relationship",
+    "race",
+    "native_country",
+]
+QUANT_COLS = [
+    "age",
+    "fnlwgt",
+    "education_num",
+    "capital_gain",
+    "capital_loss",
+    "hours_per_week",
+]
 
 
 def _load_raw(train_path, test_path=None):
     """Charge adult.data (et adult.test si fourni) dans un seul DataFrame."""
-    train = pd.read_csv(train_path, names=COLUMNS, sep=",",
-                        skipinitialspace=True, na_values="?")
+    train = pd.read_csv(
+        train_path, names=COLUMNS, sep=",", skipinitialspace=True, na_values="?"
+    )
     if test_path is None:
         return train
-    test = pd.read_csv(test_path, names=COLUMNS, sep=",",
-                       skipinitialspace=True, na_values="?", skiprows=1)
+    test = pd.read_csv(
+        test_path,
+        names=COLUMNS,
+        sep=",",
+        skipinitialspace=True,
+        na_values="?",
+        skiprows=1,
+    )
     return pd.concat([train, test], ignore_index=True)
 
 
@@ -60,7 +90,9 @@ def prepare_data(train_path, test_path=None, test_size=0.20, random_state=42):
     df = _load_raw(train_path, test_path)
 
     # Nettoyage de la cible (adult.test : "<=50K." / ">50K.")
-    df["income"] = df["income"].astype(str).str.strip().str.replace(".", "", regex=False)
+    df["income"] = (
+        df["income"].astype(str).str.strip().str.replace(".", "", regex=False)
+    )
 
     # Valeurs manquantes : imputation par le mode
     for col in ["workclass", "occupation", "native_country"]:
@@ -78,13 +110,15 @@ def prepare_data(train_path, test_path=None, test_size=0.20, random_state=42):
         df["hours_per_week"], bins=[0, 34, 40, 50, 100], labels=[0, 1, 2, 3]
     ).astype(int)
     df["age_group"] = pd.cut(
-        df["age"], bins=[0, 25, 35, 45, 55, 65, 100],
+        df["age"],
+        bins=[0, 25, 35, 45, 55, 65, 100],
         labels=["<=25", "26-35", "36-45", "46-55", "56-65", "65+"],
     )
 
     # Encodage
-    df = pd.get_dummies(df, columns=CAT_COLS + ["age_group"],
-                        drop_first=True, dtype=int)
+    df = pd.get_dummies(
+        df, columns=CAT_COLS + ["age_group"], drop_first=True, dtype=int
+    )
     df["sex"] = df["sex"].map({"Male": 1, "Female": 0})
     df["income"] = (df["income"] == ">50K").astype(int)
 
@@ -109,16 +143,18 @@ def prepare_data(train_path, test_path=None, test_size=0.20, random_state=42):
     return X_train, X_test, y_train, y_test, scaler
 
 
-def train_model(X_train, y_train, model_type="tree", n_neighbors=13,
-                random_state=42):
+def train_model(X_train, y_train, model_type="tree", n_neighbors=13, random_state=42):
     """
     Entraîne un modèle de classification.
     model_type : "tree" (arbre de décision, modèle retenu) ou "knn".
     """
     if model_type == "tree":
         model = DecisionTreeClassifier(
-            criterion="gini", max_depth=5, min_samples_split=20,
-            min_samples_leaf=10, random_state=random_state,
+            criterion="gini",
+            max_depth=5,
+            min_samples_split=20,
+            min_samples_leaf=10,
+            random_state=random_state,
         )
     elif model_type == "knn":
         model = KNeighborsClassifier(n_neighbors=n_neighbors)
@@ -161,8 +197,13 @@ def load_model(path="model.joblib"):
     return model
 
 
-def run_pipeline(train_path, test_path=None, model_path="model.joblib",
-                 model_type="tree", retrain=True):
+def run_pipeline(
+    train_path,
+    test_path=None,
+    model_path="model.joblib",
+    model_type="tree",
+    retrain=True,
+):
     """
     Pipeline complet et automatique :
     préparation -> entraînement -> sauvegarde -> évaluation.
@@ -187,3 +228,7 @@ def run_pipeline(train_path, test_path=None, model_path="model.joblib",
     print("=== 4/4 Évaluation ===")
     metrics = evaluate_model(model, X_test, y_test)
     return model, metrics
+
+
+def predict_model(model, X):
+    return model.predict(X)
